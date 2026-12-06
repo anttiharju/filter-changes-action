@@ -21,7 +21,7 @@ runs:
       id: check
       shell: sh
       env:
-        VERSION: "0.13.8"
+        VERSION: "0.13.9"
       run: |
         "$GITHUB_ACTION_PATH/scripts/cache.sh"
     - name: Generate target triple
@@ -38,14 +38,14 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.check.outputs.directory }}/compare-changes
-        key: compare-changes_0.13.8_${{ steps.target.outputs.triple }}
+        key: compare-changes_0.13.9_${{ steps.target.outputs.triple }}
     - if: steps.check.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
       name: Download executable
       working-directory: ${{ steps.check.outputs.directory }}
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "0.13.8"
+        VERSION: "0.13.9"
         TARGET: ${{ steps.target.outputs.triple }}
       run: |
         "$GITHUB_ACTION_PATH/scripts/install.sh"
@@ -54,9 +54,9 @@ runs:
       env:
         BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
         TARGET: ${{ steps.target.outputs.triple }}
-        MACOS_ARM_SHA: "ac6b88e7a29f56ffdf15957b853f392e86f3b53c4292e91774919f22161910c1"
-        LINUX_ARM_SHA: "82369f43a3e0d7b0447b3f10e2eee4a460d72a3c01ddb97555c11a6593e71102"
-        LINUX_X64_SHA: "dab90969008a7cd419d38c4b803d1d2f5568ea5c7de855021b584fe90d9b8b6c"
+        MACOS_ARM_SHA: "d21df8d1692ec6c5309c8bf853bbd7e1f245fef00aa2f55a5449b659558f29ea"
+        LINUX_ARM_SHA: "1bb11056bbd92c5fde7581c6a529ac670e5a948d9a6364f9d0c72fdc37f5f99c"
+        LINUX_X64_SHA: "00583761120e058c697af176b44471ef56ba519d034d5f95f378afa5cc754e68"
       run: |
         "$GITHUB_ACTION_PATH/scripts/verify.sh"
     - name: Filter changes
