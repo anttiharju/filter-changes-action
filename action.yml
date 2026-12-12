@@ -9,8 +9,13 @@ inputs:
     description: "One path pattern. The action evaluates each changed file independently against this pattern."
     required: true
   changes:
-    description: "JSON array of changed files (from anttiharju/find-changes-action)"
-    required: true
+    description: "JSON array of changed files. Set exactly one of 'changes' or 'changes-file'."
+    required: false
+    default: ""
+  changes-file:
+    description: "File with the JSON array of changed files. Relative paths start at the workspace directory."
+    required: false
+    default: ""
   output-file:
     description: "Optional file path for the JSON array. Relative paths start at the workspace directory."
     required: false
@@ -26,7 +31,7 @@ runs:
       id: check
       shell: sh
       env:
-        VERSION: "1.0.1"
+        VERSION: "1.1.0"
       run: |
         "$GITHUB_ACTION_PATH/scripts/cache.sh"
     - name: Generate target triple
@@ -43,14 +48,14 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.check.outputs.directory }}/compare-changes
-        key: compare-changes_1.0.1_${{ steps.target.outputs.triple }}
+        key: compare-changes_1.1.0_${{ steps.target.outputs.triple }}
     - if: steps.check.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
       name: Download executable
       working-directory: ${{ steps.check.outputs.directory }}
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "1.0.1"
+        VERSION: "1.1.0"
         TARGET: ${{ steps.target.outputs.triple }}
       run: |
         "$GITHUB_ACTION_PATH/scripts/install.sh"
@@ -59,9 +64,9 @@ runs:
       env:
         BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
         TARGET: ${{ steps.target.outputs.triple }}
-        MACOS_ARM_SHA: "e7fa5981a5893720238be1c006765b9730aecd5c7fb6beac275d5561ab35a033"
-        LINUX_ARM_SHA: "95982bf8d5b19dce958fdbd11d183c45fd7d86f0d8a7e044b66fc7d967e6ebe7"
-        LINUX_X64_SHA: "a9fbeff41f687007e15c20a006695aae20b2de4b332688c6e3609c21d45531ac"
+        MACOS_ARM_SHA: "002a8e8218fc37678c6506975dd52c88507a614f6958d6a45ef60175f025fd44"
+        LINUX_ARM_SHA: "49668332b14ae05127cea85979e741066627132c4632ea25c23a4bff5c23142c"
+        LINUX_X64_SHA: "40a7c646fe5fe008bbaa6fcf38da16fe0fecc657bca0b34fa8528a4bc4be6f31"
       run: |
         "$GITHUB_ACTION_PATH/scripts/verify.sh"
     - name: Filter changes
@@ -71,6 +76,7 @@ runs:
         BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
         FILTER: "${{ inputs.filter }}"
         CHANGES: "${{ inputs.changes }}"
+        CHANGES_FILE: "${{ inputs.changes-file }}"
         OUTPUT_FILE: "${{ inputs.output-file }}"
         DEBUG: "${{ inputs.debug }}"
       run: |
