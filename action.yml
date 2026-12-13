@@ -31,9 +31,9 @@ runs:
       id: check
       shell: sh
       env:
-        VERSION: "1.1.0"
+        VERSION: "1.1.1"
       run: |
-        "$GITHUB_ACTION_PATH/scripts/cache.sh"
+        "$GITHUB_ACTION_PATH/steps/cache.sh"
     - name: Generate target triple
       id: target
       shell: sh
@@ -41,34 +41,34 @@ runs:
         OS: ${{ runner.os }}
         ARCH: ${{ runner.arch }}
       run: |
-        "$GITHUB_ACTION_PATH/scripts/target.sh"
+        "$GITHUB_ACTION_PATH/steps/target.sh"
     - if: steps.check.outputs.installed != 'true'
       name: Cache
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.check.outputs.directory }}/compare-changes
-        key: compare-changes_1.1.0_${{ steps.target.outputs.triple }}
+        key: compare-changes_1.1.1_${{ steps.target.outputs.triple }}
     - if: steps.check.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
       name: Download executable
       working-directory: ${{ steps.check.outputs.directory }}
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "1.1.0"
+        VERSION: "1.1.1"
         TARGET: ${{ steps.target.outputs.triple }}
       run: |
-        "$GITHUB_ACTION_PATH/scripts/install.sh"
+        "$GITHUB_ACTION_PATH/steps/install.sh"
     - name: Verify checksum
       shell: sh
       env:
         BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
         TARGET: ${{ steps.target.outputs.triple }}
-        MACOS_ARM_SHA: "002a8e8218fc37678c6506975dd52c88507a614f6958d6a45ef60175f025fd44"
-        LINUX_ARM_SHA: "49668332b14ae05127cea85979e741066627132c4632ea25c23a4bff5c23142c"
-        LINUX_X64_SHA: "40a7c646fe5fe008bbaa6fcf38da16fe0fecc657bca0b34fa8528a4bc4be6f31"
+        MACOS_ARM_SHA: "882bdcb09c203b222d4c9444234d789651db62b95ad81e4ac7212950798d834e"
+        LINUX_ARM_SHA: "6bf93d6e7ee68559222891c9737913628ba443d9f81a113461d1a4eaee9640bd"
+        LINUX_X64_SHA: "9dfe06f068e71afa48053c4e52dc6ed56767d5f9abb69bf2849a1d2fc538c15f"
       run: |
-        "$GITHUB_ACTION_PATH/scripts/verify.sh"
+        "$GITHUB_ACTION_PATH/steps/verify.sh"
     - name: Filter changes
       id: run
       shell: bash
@@ -80,7 +80,7 @@ runs:
         OUTPUT_FILE: "${{ inputs.output-file }}"
         DEBUG: "${{ inputs.debug }}"
       run: |
-        "$GITHUB_ACTION_PATH/scripts/run.sh"
+        "$GITHUB_ACTION_PATH/steps/run.sh"
 outputs:
   array:
     description: "JSON array of changed files that match the path pattern."
