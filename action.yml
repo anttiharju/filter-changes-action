@@ -9,79 +9,62 @@ inputs:
     description: "One path pattern. The action evaluates each changed file independently against this pattern."
     required: true
   changes:
-    description: "JSON array of changed files. Set exactly one of 'changes' or 'changes-file'."
+    description: "Path to a file with a JSON array of changed paths."
+    required: true
+  output-path:
+    description: "Directory for the unique JSON file with the changes array."
     required: false
-    default: ""
-  changes-file:
-    description: "File with the JSON array of changed files. Relative paths start at the workspace directory."
-    required: false
-    default: ""
-  output-file:
-    description: "Optional file path for the JSON array. Relative paths start at the workspace directory."
-    required: false
-    default: ""
-  debug:
-    description: "Enable compare-changes --debug output (true/false)"
-    required: false
-    default: "false"
+    default: "${{ runner.temp }}"
 runs:
   using: "composite"
   steps:
-    - name: Prepare cache
-      id: check
+    - name: Generate cache key
+      id: generate
       shell: sh
       env:
-        VERSION: "1.1.3"
+        OS: ${{ runner.os }} # Possible values are Linux, Windows, or macOS.
+        ARCH: ${{ runner.arch }} # Possible values are X86, X64, ARM, or ARM64.
+        VERSION: "2.0.0"
       run: |
         "$GITHUB_ACTION_PATH/steps/cache.sh"
-    - name: Generate target triple
-      id: target
-      shell: sh
-      env:
-        OS: ${{ runner.os }}
-        ARCH: ${{ runner.arch }}
-      run: |
-        "$GITHUB_ACTION_PATH/steps/target.sh"
-    - if: steps.check.outputs.installed != 'true'
+    - if: steps.generate.outputs.installed != 'true'
       name: Cache
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ${{ steps.check.outputs.directory }}/compare-changes
-        key: compare-changes_1.1.3_${{ steps.target.outputs.triple }}
-    - if: steps.check.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
-      name: Download executable
-      working-directory: ${{ steps.check.outputs.directory }}
+        path: ${{ steps.generate.outputs.directory }}/compare-changes
+        key: ${{ steps.generate.outputs.cache-key }}
+    - if: steps.generate.outputs.installed != 'true' && steps.cache.outputs.cache-hit != 'true'
+      name: Install executable
+      working-directory: ${{ steps.generate.outputs.directory }}
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "1.1.3"
-        TARGET: ${{ steps.target.outputs.triple }}
+        VERSION: "2.0.0"
+        TARGET: ${{ steps.generate.outputs.target-triple }}
       run: |
         "$GITHUB_ACTION_PATH/steps/install.sh"
     - name: Verify checksum
       shell: sh
       env:
-        BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
-        TARGET: ${{ steps.target.outputs.triple }}
-        MACOS_ARM_SHA: "3a2b65bb813d1b52db25bcb0d97e5a5985add1133b53533197c6dbd0a82f9f6d"
-        LINUX_ARM_SHA: "6269c63f4a6a7be6b455cd797e092693bf5f7adc95e030866a1a9cf3db8c3dcf"
-        LINUX_X64_SHA: "f9325ff8eb0adea7db368fb8a9c8570e1b5687540b190a582b51f33448370306"
+        BINARY: "${{ steps.generate.outputs.directory }}/compare-changes"
+        TARGET: ${{ steps.generate.outputs.target-triple }}
+        MACOS_ARM_SHA: "4eba0b67bb21d44dfecd5199da6b92a28175bf76a505fa75c0fa7866b50ffa62"
+        LINUX_ARM_SHA: "cb774b97a6e3f27b88ba1e1f8ae0fbdbbf02be33cc111f5010c742aba58c6c29"
+        LINUX_X64_SHA: "ec6ff2b1e6c089df812131c03c4ec55afd62ccc4a6f7df419c65e993bc99dcdc"
       run: |
-        "$GITHUB_ACTION_PATH/steps/verify.sh"
+        "$GITHUB_ACTION_PATH/steps/checksum.sh"
     - name: Filter changes
-      id: run
-      shell: bash
+      id: filter
+      shell: sh
       env:
-        BINARY: "${{ steps.check.outputs.directory }}/compare-changes"
-        FILTER: "${{ inputs.filter }}"
-        CHANGES: "${{ inputs.changes }}"
-        CHANGES_FILE: "${{ inputs.changes-file }}"
-        OUTPUT_FILE: "${{ inputs.output-file }}"
-        DEBUG: "${{ inputs.debug }}"
+        BINARY: "${{ steps.generate.outputs.directory }}/compare-changes"
+        COMPARE_CHANGES_PATHS: "${{ inputs.filter }}"
+        COMPARE_CHANGES_OUTPUT_PATH: "${{ inputs.output-path }}"
+        COMPARE_CHANGES_FILE: "${{ inputs.changes }}"
       run: |
-        "$GITHUB_ACTION_PATH/steps/run.sh"
+        "$BINARY" --filter
 outputs:
-  array:
-    description: "JSON array of changed files that match the path pattern."
-    value: ${{ steps.run.outputs.array }}
+  changes:
+    description: "Path to the JSON file with the paths that match the pattern."
+    value: ${{ steps.filter.outputs.changes }}
