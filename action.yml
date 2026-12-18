@@ -24,7 +24,7 @@ runs:
       env:
         OS: ${{ runner.os }} # Possible values are Linux, Windows, or macOS.
         ARCH: ${{ runner.arch }} # Possible values are X86, X64, ARM, or ARM64.
-        VERSION: "2.0.0"
+        VERSION: "2.0.1"
       run: |
         "$GITHUB_ACTION_PATH/steps/cache.sh"
     - if: steps.generate.outputs.installed != 'true'
@@ -40,7 +40,7 @@ runs:
       shell: sh
       env:
         GH_TOKEN: ${{ github.token }}
-        VERSION: "2.0.0"
+        VERSION: "2.0.1"
         TARGET: ${{ steps.generate.outputs.target-triple }}
       run: |
         "$GITHUB_ACTION_PATH/steps/install.sh"
@@ -49,9 +49,9 @@ runs:
       env:
         BINARY: "${{ steps.generate.outputs.directory }}/compare-changes"
         TARGET: ${{ steps.generate.outputs.target-triple }}
-        MACOS_ARM_SHA: "4eba0b67bb21d44dfecd5199da6b92a28175bf76a505fa75c0fa7866b50ffa62"
-        LINUX_ARM_SHA: "cb774b97a6e3f27b88ba1e1f8ae0fbdbbf02be33cc111f5010c742aba58c6c29"
-        LINUX_X64_SHA: "ec6ff2b1e6c089df812131c03c4ec55afd62ccc4a6f7df419c65e993bc99dcdc"
+        MACOS_ARM_SHA: "0dbd2ae630f23addee62e4e2bf746b615bb14cdb2d16fe343c468718891d7434"
+        LINUX_ARM_SHA: "47b7797010a69729a55beb45c6ecf15a34171a0645fa5a1c2e710fef08bddafb"
+        LINUX_X64_SHA: "43fd75a4dbe139c2a88a54ac63dd8414e4a19bb65d443ad6a36d7a1ac518b44a"
       run: |
         "$GITHUB_ACTION_PATH/steps/checksum.sh"
     - name: Filter changes
